@@ -1,11 +1,12 @@
 const express = require('express');
 const http = require('http');
-const { SocketAddress } = require('net');
 const socketIo = require('socket.io');
+const path = require("path");   // ✅ THIS LINE WAS MISSING
 
 const app = express();
 const server = http.createServer(app);
 const io = socketIo(server);
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
@@ -19,31 +20,26 @@ io.on('connection', (socket) => {
 
     socket.on('join', (username) => {
         users.add(username);
-
         socket.username = username;
 
         io.emit('userJoined', username);
         io.emit('userList', Array.from(users));
     });
-    // handle incoming chat message
-    socket.on('chatMessage' , (message) => {
-        // broadcast the received message to all connnected alients
-        io.emit('chatMessage' , message);
+
+    socket.on('chatMessage', (message) => {
+        io.emit('chatMessage', message);
     });
 
     socket.on('disconnect', () => {
-        console.log('A user disconnected');
-        users.forEach(user => {
-            if(user === socket.username){
-                users.delete(user);
-                io.emit('userLeft' , user);
-                io.emit('userList' . Array.from(users));
-            }
-        })
+        if(socket.username){
+            users.delete(socket.username);
+            io.emit('userLeft', socket.username);
+            io.emit('userList', Array.from(users));
+        }
     });
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+    console.log(`Server running`);
 });
